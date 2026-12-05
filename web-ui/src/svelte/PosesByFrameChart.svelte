@@ -84,19 +84,27 @@
     "badScore",
     "pose_interest",
     "action_interest",
-  ]; // always normalize between 0 and maxValue
+  ]; // always normalize these between 0 and maxValue
 
-  const seriesToCenter = []; // scale as described above, but can have raw values from -1 to 1
-  // Disabled until we get actual data for this
+  const seriesToScalePositive = ["sync_motion3d"];
+
   // const seriesToCenter = ["sync_motion3d"];
 
   let normalizedSeriesAlreadyScaled = false;
 
+  // Scales a min-max series (-1,1) to between 0 and the maximum nonzero value in any series
   const scaleToFit = (thisValue: number) =>
     Math.min(maxValue, thisValue * maxValue);
 
-  const scaleToCenter = (thisValue: number) =>
-    Math.max(-1, Math.min(maxValue, thisValue * (maxValue / 2) + maxValue / 2));
+  // Negative values are always between -1 and 0, but positive scales to max of any series
+  const scalePositiveToFit = (thisValue: number) =>
+    thisValue < 0
+      ? Math.max(-1, thisValue)
+      : Math.min(maxValue, thisValue * maxValue);
+
+  // Currently unused, but scales and centers a min-max series around half the max of any series
+  // const scaleToCenter = (thisValue: number) =>
+  //   Math.max(-1, Math.min(maxValue, thisValue * (maxValue / 2) + maxValue / 2));
 
   // This is a pretty silly way to get a bar that always extends to the top
   // of the chart, but short of implementing multiple Y axes for the MultiLine
@@ -172,9 +180,12 @@
         seriesToFit.forEach((series) => {
           thisFrame[series] = scaleToFit(frame[series]);
         });
-        seriesToCenter.forEach((series) => {
-          thisFrame[series] = scaleToCenter(frame[series]);
+        seriesToScalePositive.forEach((series) => {
+          thisFrame[series] = scalePositiveToFit(frame[series]);
         });
+        // seriesToCenter.forEach((series) => {
+        //   thisFrame[series] = scaleToCenter(frame[series]);
+        // });
       }
       timeSeries.push(thisFrame);
       i++;
