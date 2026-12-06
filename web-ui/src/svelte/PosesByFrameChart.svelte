@@ -3,6 +3,7 @@
 <script lang="ts">
   import { LayerCake, Svg, Html, groupLonger, flatten } from "layercake";
   import { scaleOrdinal } from "d3-scale";
+  import { smoothSeriesCenteredWindow } from "../lib/utils";
 
   import AxisX from "@layercake/AxisX.svelte";
   import AxisY from "@layercake/AxisY.svelte";
@@ -18,10 +19,13 @@
     currentPose,
     currentActionPose,
     currentHandPose,
+    normalizeSmoothedSeries,
     seriesNames,
     similarActionFrames,
     similarPoseFrames,
     similarHandFrames,
+    smoothSeries,
+    smoothingWindowInSeconds,
   } from "@svelte/stores";
 
   export let timelineData: Array<FrameRecord>;
@@ -86,11 +90,18 @@
     "action_interest",
   ]; // always normalize these between 0 and maxValue
 
+  const seriesToSmooth = [
+    "movement",
+    "movement3d",
+    "joint_movement3d",
+    "pose_interest",
+    "action_interest",
+    "sync_motion3d",
+  ];
+
   const seriesToScalePositive = ["sync_motion3d"];
 
   // const seriesToCenter = ["sync_motion3d"];
-
-  let normalizedSeriesAlreadyScaled = false;
 
   // Scales a min-max series (-1,1) to between 0 and the maximum nonzero value in any series
   const scaleToFit = (thisValue: number) =>
@@ -128,28 +139,24 @@
     return maxSoFar;
   };
 
-  const fillEmptyFrames = (
-    data: Array<FrameRecord>,
-    similarPoseFrames: { [frameno: number]: number },
-    similarActionFrames: { [frameno: number]: number },
-    similarHandFrames: { [frameno: number]: number },
-    startFrame = 1,
-    endFrame = $currentVideo.frame_count,
-  ) => {
+  const fillEmptyFrames = (rawData: Array<Record<string, any>>) => {
+    const startFrame = 1;
+    const endFrame = $currentVideo.frame_count;
+
+    let data = structuredClone(rawData);
+
     // fill with zero values for unrepresented frames
-    const framesInRange = data
-      .filter(
-        (frame: FrameRecord) =>
-          frame.frame >= startFrame && frame.frame <= endFrame,
-      )
-      .sort((aFrame: FrameRecord, bFrame: FrameRecord) =>
+    // handle cases where frames are out of order and/or there are gaps
+    //  from the start or end of the video (not sure any of those ever happens)
+    const framesInRange = data.sort(
+      (aFrame: Record<string, any>, bFrame: Record<string, any>) =>
         aFrame.frame <= bFrame.frame ? -1 : 1,
-      );
-    const timeSeries = [];
+    );
+    const frameSeries = [];
     let i = startFrame;
     framesInRange.forEach((frame: Record<string, any>) => {
       while (i < frame.frame) {
-        timeSeries.push({
+        frameSeries.push({
           frame: i,
           badScore: 0,
           faceCt: 0,
@@ -169,29 +176,11 @@
         i++;
       }
       let thisFrame: Record<string, any> = frame;
-      // XXX Using maxValue in this way leads to nonsensical "Similar:" values
-      // in the tooltips for frames with matching poses. Either the tooltip
-      // code should be customized to hide these, or we shouldn't use this
-      // method at all for highlighting matching frames.
-      thisFrame["sim_pose"] = i in similarPoseFrames ? maxValue : 0;
-      thisFrame["sim_action"] = i in similarActionFrames ? maxValue : 0;
-      thisFrame["sim_hand"] = i in similarHandFrames ? maxValue : 0;
-      if (!normalizedSeriesAlreadyScaled) {
-        seriesToFit.forEach((series) => {
-          thisFrame[series] = scaleToFit(frame[series]);
-        });
-        seriesToScalePositive.forEach((series) => {
-          thisFrame[series] = scalePositiveToFit(frame[series]);
-        });
-        // seriesToCenter.forEach((series) => {
-        //   thisFrame[series] = scaleToCenter(frame[series]);
-        // });
-      }
-      timeSeries.push(thisFrame);
+      frameSeries.push(thisFrame);
       i++;
     });
     while (i < endFrame) {
-      timeSeries.push({
+      frameSeries.push({
         frame: i,
         badScore: 0,
         faceCt: 0,
@@ -210,8 +199,92 @@
       });
       i++;
     }
-    normalizedSeriesAlreadyScaled = true;
-    return timeSeries;
+    return frameSeries;
+  };
+
+  const smoothTimeseries = (
+    frames: Array<Record<string, any>>,
+    smoothSeries: boolean = false,
+    normalizeSmoothedSeries: boolean = false,
+    windowSize: number = $currentVideo.fps,
+  ) => {
+    if (!smoothSeries) return frames;
+
+    // Assumption: frames are already sorted by fillEmptyFrames()
+    const frameSeries: Array<Record<string, any>> = [];
+    const smoothedTimeseries: Record<string, number[]> = {};
+    seriesToSmooth.forEach((series) => {
+      smoothedTimeseries[series] = [];
+    });
+
+    // const smoothedTimeseries = Object.fromEntries(
+    //   seriesToSmooth.map((key) => [key, []]),
+    // );
+    frames.forEach((frame: Record<string, any>) => {
+      seriesToSmooth.forEach((series) => {
+        if (smoothedTimeseries[series])
+          smoothedTimeseries[series].push(frame[series]);
+      });
+    });
+
+    seriesToSmooth.forEach((series) => {
+      if (!smoothedTimeseries[series]) return;
+      let smoothedSeries = smoothSeriesCenteredWindow(
+        smoothedTimeseries[series],
+        windowSize,
+      );
+      const seriesMax = Math.max(...smoothedSeries);
+      if (normalizeSmoothedSeries && seriesMax > 0) {
+        smoothedSeries = smoothedSeries.map((val) => val / seriesMax);
+      }
+      smoothedTimeseries[series] = smoothedSeries;
+    });
+
+    let i = 0;
+    frames.forEach((frame: Record<string, any>) => {
+      let newFrame = frame;
+      seriesToSmooth.forEach((series) => {
+        if (smoothedTimeseries[series])
+          newFrame[series] = smoothedTimeseries[series][i];
+      });
+      //const thisFrame: Record<string, any> = newFrame;
+      const thisFrame: Record<string, any> = newFrame;
+      frameSeries.push(thisFrame);
+      i++;
+    });
+    return frameSeries;
+  };
+
+  const scaleTimeseriesAndMarkMatches = (
+    frames: Array<Record<string, any>>,
+    similarPoseFrames: { [frameno: number]: number },
+    similarActionFrames: { [frameno: number]: number },
+    similarHandFrames: { [frameno: number]: number },
+  ) => {
+    const frameSeries: {}[] = [];
+    let i = 1;
+    // Assumption: frames are already sorted by fillEmptyFrames()
+    frames.forEach((frame: Record<string, any>) => {
+      // in the tooltips for frames with matching poses. Either the tooltip
+      // code should be customized to hide these, or we shouldn't use this
+      // method at all for highlighting matching frames.
+      frame["sim_pose"] = i in similarPoseFrames ? maxValue : 0;
+      frame["sim_action"] = i in similarActionFrames ? maxValue : 0;
+      frame["sim_hand"] = i in similarHandFrames ? maxValue : 0;
+      seriesToFit.forEach((series) => {
+        frame[series] = scaleToFit(frame[series]);
+      });
+      seriesToScalePositive.forEach((series) => {
+        frame[series] = scalePositiveToFit(frame[series]);
+      });
+      // seriesToCenter.forEach((series) => {
+      //   thisFrame[series] = scaleToCenter(frame[series]);
+      // });
+      //}
+      frameSeries.push(frame);
+      i++;
+    });
+    return frameSeries;
   };
 
   const formatTitle = (d: string) => `Frame ${d}`;
@@ -258,10 +331,16 @@
     }
   }
 
+  // This assumes maxValue comes from the non-scaled time series
   $: maxValue = getMaxValue(timelineData);
 
-  $: framesArray = fillEmptyFrames(
-    timelineData,
+  $: framesArray = scaleTimeseriesAndMarkMatches(
+    smoothTimeseries(
+      fillEmptyFrames(timelineData),
+      $smoothSeries,
+      $normalizeSmoothedSeries,
+      $smoothingWindowInSeconds * $currentVideo.fps,
+    ),
     $similarPoseFrames,
     $similarActionFrames,
     $similarHandFrames,

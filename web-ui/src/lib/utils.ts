@@ -22,3 +22,30 @@ export const matrixProd = (A: number[][], B: number[][]): number[][] =>
       )
     )
   )
+
+export const smoothSeriesCenteredWindow = (arr: number[], windowSize: number) => {
+  if (windowSize <= 1) return [...arr];
+
+  const smoothed = [];
+  const halfWindow = Math.floor(windowSize / 2);
+
+  for (let i = 0; i < arr.length; i++) {
+    const start = Math.max(0, i - halfWindow);
+    const end = Math.min(arr.length - 1, i + halfWindow);
+    
+    let sum = 0;
+    let count = 0;
+
+    for (let j = start; j <= end; j++) {
+      const row = arr[j];
+      if (row !== undefined) {
+        sum += row;
+        count++;
+      }
+    }
+
+    smoothed.push((count > 0) ? sum / count : 0);
+  }
+
+  return smoothed;
+}

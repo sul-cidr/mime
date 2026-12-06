@@ -23,6 +23,10 @@ export const videoTableData: Writable<JSON> = writable();
 
 export const searchAllVideos: Writable<boolean> = writable(false);
 
+export const smoothSeries: Writable<boolean> = writable(false);
+export const normalizeSmoothedSeries: Writable<boolean> = writable(false);
+export const smoothingWindowInSeconds: Writable<number> = writable(1);
+
 export const searchThresholds: Writable<{ [metric: string]: number }> =
   writable({
     cosine: 0.05,
