@@ -17,6 +17,7 @@
   import SimilarActions from "@svelte/SimilarActions.svelte";
   import SimilarPoses from "@svelte/SimilarPoses.svelte";
   import SimilarHands from "@svelte/SimilarHands.svelte";
+  import TimelineTopBar from "@svelte/TimelineTopBar.svelte";
   import Icon from "@svelte/Icon.svelte";
   import {
     currentVideo,
@@ -202,7 +203,7 @@
           <VideosTable />
         {:else if tabSet === 1}
           {#if $currentVideo}
-            <h2>{$currentVideo.video_name}</h2>
+            <TimelineTopBar videoName={$currentVideo.video_name} />
             <PoseDataExplorer
               videoId={$currentVideo.id}
               {toggleCameraPoseModal}
