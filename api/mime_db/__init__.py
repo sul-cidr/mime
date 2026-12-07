@@ -38,6 +38,7 @@ class MimeDb:
     )
     from mime_db._data_loading import (
         add_frame_movement,
+        add_frame_sidereal_motion,
         add_pose_faces,
         add_pose_hands,
         add_shot_boundaries,

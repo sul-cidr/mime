@@ -173,6 +173,32 @@ async def add_shot_boundaries(self, video_id: UUID | None, frames_data) -> None:
     )
 
 
+async def add_frame_sidereal_motion(
+    self,
+    video_id: UUID | None,
+    avg_per_frame_sidereal_motion,  # Just an array of motion values, one per frame in the video
+) -> None:
+    async with self._pool.acquire() as conn:
+        await conn.execute(
+            """
+            ALTER TABLE frame ADD COLUMN IF NOT EXISTS sidereal_motion FLOAT DEFAULT 0.0
+            ;
+            """
+        )
+        for f, avg_sidereal_motion in enumerate(avg_per_frame_sidereal_motion):
+            await conn.execute(
+                """
+                UPDATE frame
+                SET sidereal_motion = $1
+                WHERE video_id = $2 AND frame = $3
+                ;
+                """,
+                avg_sidereal_motion,
+                video_id,
+                f + 1,  # Frames in the DB are 1-indexed
+            )
+
+
 async def add_frame_movement(
     self,
     video_id: UUID | None,
