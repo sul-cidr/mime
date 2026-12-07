@@ -67,25 +67,27 @@ async def main() -> None:
 
     if args.metric == "pose":
         logging.info("CALCULATING POSE AND FRAME POSE INTEREST")
-        db_key = "norm"
+        db_key = "poem_embedding"
     else:
         logging.info("CALCULATING POSE AND FRAME ACTION INTEREST")
         db_key = "ava_action"
 
     all_vectors = []
+    all_poses = []  # Just used for drawing a representative average pose skeleton
 
     for pose_data in video_poses:
         all_vectors.append(pose_data[db_key].to_list())
+        all_poses.append(pose_data["norm"].to_list())
 
     mean_global_vector = np.mean(all_vectors, axis=0)
 
-    mean_vector = [
-        [mean_global_vector[x], mean_global_vector[x + 1], 1]
-        for x in range(0, len(mean_global_vector), 2)
-    ]
-
     if args.metric == "pose":
-        mean_pose_img = draw_normalized_and_unflattened_pose(mean_vector)
+        mean_global_pose = np.mean(all_poses, axis=0)
+        mean_pose = [
+            [mean_global_pose[x], mean_global_pose[x + 1], 1]
+            for x in range(0, len(mean_global_pose), 2)
+        ]
+        mean_pose_img = draw_normalized_and_unflattened_pose(mean_pose)
         mean_pose_img.save(f"pose_cluster_images/{args.video_name}.png")
 
     all_distances = []
@@ -93,22 +95,21 @@ async def main() -> None:
     pose_interest = {}
     frame_interest = {}
 
-    last_frame = None
+    prev_frame = None
     current_deviations = []
     for pose_data in video_poses:
         if (
-            last_frame is not None
-            and last_frame != pose_data["frame"]
+            prev_frame is not None
+            and prev_frame != pose_data["frame"]
             and len(current_deviations) > 0
         ):
-            # ? Use np.max() or np.mean() (or median?) Probably max is best...
+            # ? Use np.max() or np.mean() (or median?)
             mean_deviation = np.mean(current_deviations)
             frame_interest[pose_data["frame"]] = mean_deviation
             all_distances.append(mean_deviation)
 
             current_deviations = []
 
-        # current_deviations.append(euclidean(pose_data[db_key], mean_global_pose))
         pose_deviation = cosine(pose_data[db_key].to_list(), mean_global_vector)
         if pose_data["frame"] in pose_interest:
             pose_interest[pose_data["frame"]][pose_data["pose_idx"]] = pose_deviation
@@ -117,7 +118,7 @@ async def main() -> None:
 
         current_deviations.append(pose_deviation)
 
-        last_frame = pose_data["frame"]
+        prev_frame = pose_data["frame"]
 
     max_distance = max(all_distances)
 
