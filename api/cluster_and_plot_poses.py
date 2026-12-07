@@ -552,7 +552,7 @@ async def main() -> None:
 
     # Clustering will be used later
     clst = KMeans(int(args.n_clusters))
-    est = clst.fit(umap_embedding)
+    est = clst.fit(pca_decomposition)
     # labels = clst.labels_.tolist()
 
     # Assign the explorer clusters to the DB so that the poses timeline tab

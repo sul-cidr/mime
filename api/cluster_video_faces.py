@@ -11,11 +11,11 @@ from pathlib import Path
 import cv2
 import imageio.v3 as iio
 import numpy as np
-import pacmap
 import pandas as pd
 from PIL import Image
 from rich.logging import RichHandler
 from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
 
 from mime_db import MimeDb
 
@@ -111,10 +111,12 @@ async def main() -> None:
         lambda f: np.array_split(np.array(f), len(f) / 2)
     )
     pf_df["face_landmarks_aspect_ratio"] = pf_df["face_landmarks_array"].apply(
-        lambda f: 0
-        if (np.max(np.array(f)[:, 1]) - np.min(np.array(f)[:, 1])) == 0
-        else (np.max(np.array(f)[:, 0]) - np.min(np.array(f)[:, 0]))
-        / (np.max(np.array(f)[:, 1] - np.min(np.array(f)[:, 1])))
+        lambda f: (
+            0
+            if (np.max(np.array(f)[:, 1]) - np.min(np.array(f)[:, 1])) == 0
+            else (np.max(np.array(f)[:, 0]) - np.min(np.array(f)[:, 0]))
+            / (np.max(np.array(f)[:, 1] - np.min(np.array(f)[:, 1])))
+        )
     )
 
     face_aspect_ratio_mean = pf_df["face_landmarks_aspect_ratio"].mean()
@@ -139,15 +141,14 @@ async def main() -> None:
 
     X = rep_pf_df["face_embedding"].to_list()
 
-    clusterable_embedding = pacmap.PaCMAP(
-        n_components=2, n_neighbors=None, MN_ratio=0.5, FP_ratio=2.0
-    ).fit_transform(X, init="pca")
+    pca = PCA(n_components=FACE_FEATURES)
+    pca_decomposition = pca.fit_transform(X)
 
     logging.info("fitting clustered model")
 
     # clst = HDBSCAN(min_cluster_size=3, min_samples=4)  # , max_cluster_size=15
     clst = KMeans(int(args.n_clusters))
-    clst.fit(clusterable_embedding)
+    clst.fit(pca_decomposition)
     labels = clst.labels_.tolist()
 
     assigned_faces = 0

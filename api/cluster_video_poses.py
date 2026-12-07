@@ -12,10 +12,10 @@ from pathlib import Path
 # import imageio.v3 as iio
 import matplotlib.pyplot as plt
 import numpy as np
-import pacmap
 import pandas as pd
 from rich.logging import RichHandler
 from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
 
 from lib.pose_drawing import (
     draw_normalized_and_unflattened_pose,
@@ -126,23 +126,14 @@ async def main() -> None:
     frozen_norms = frozen_movelets["norm"].tolist()
 
     logging.info(f"TOTAL LOW-MOTION POSES: {len(frozen_poses)}")
-
-    clusterable_embedding = pacmap.PaCMAP(
-        n_components=2, n_neighbors=None, MN_ratio=0.5, FP_ratio=2.0
-    ).fit_transform(frozen_poses, init="pca")
-
-    # clusterable_embedding = umap.UMAP(
-    #     n_neighbors=10,
-    #     min_dist=1.0,
-    #     n_components=2,
-    #     random_state=42,
-    # ).fit_transform(frozen_poses)
+    # Run PCA on the embeddings to get the 2 most "explanatory" dimensions
+    pca_decomposition = PCA(n_components=16).fit_transform(frozen_poses)
 
     logging.info("fitting clustered model")
 
     # clst = HDBSCAN(min_cluster_size=3, min_samples=4)  # , max_cluster_size=15
     clst = KMeans(int(args.n_clusters))
-    clst.fit(clusterable_embedding)
+    clst.fit(pca_decomposition)
     labels = clst.labels_.tolist()
 
     assigned_poses = 0
