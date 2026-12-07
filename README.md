@@ -50,7 +50,7 @@ All being well, the UI should be now available at `http://localhost:8080/`.
 
 ### Jupyter
 
-If using the docker configuration, a Jupyter Notebook server will be available at `http://localhost:8080/jupyter/` (linked from the UI header). At the present time it is necessary to grab the authentication token from the api container logs each time the container is rebuilt. If launching the API server from a `venv` on the host, the notebook-specific requirements from [`api/notebooks/notebook_requirements.txt`](api/notebooks/notebook_requirements.txt) must be installed in the `venv` (e.g., something like `pipenv run pip install -r notebooks/notebook_requirements.txt`).
+If using the docker configuration, a Jupyter Notebook server will be available at `http://localhost:8080/jupyter/` (linked from the UI header). The notebook server's token is the `JUPYTER_PASSWORD` value from `.env`, which `docker-compose.yaml` passes to the api container as `JUPYTER_TOKEN`; enter it on the Jupyter login page (or append `?token=<JUPYTER_PASSWORD>` to the URL). It does not change when the container is rebuilt, and it is not printed in the container logs. If launching the API server from a `venv` on the host, the notebook-specific requirements from [`api/notebooks/notebook_requirements.txt`](api/notebooks/notebook_requirements.txt) must be installed in the `venv` (e.g., something like `pipenv run pip install -r notebooks/notebook_requirements.txt`).
 
 ## just
 
