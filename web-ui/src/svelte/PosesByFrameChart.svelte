@@ -88,6 +88,7 @@
     "badScore",
     "pose_interest",
     "action_interest",
+    "sidereal_motion",
   ]; // always normalize these between 0 and maxValue
 
   const seriesToSmooth = [
@@ -97,6 +98,7 @@
     "pose_interest",
     "action_interest",
     "sync_motion3d",
+    "sidereal_motion",
   ];
 
   const seriesToScalePositive = ["sync_motion3d"];
@@ -169,6 +171,7 @@
           pose_interest: 0,
           action_interest: 0,
           sync_motion3d: 0,
+          sidereal_motion: 0,
           sim_pose: 0,
           sim_action: 0,
           sim_hand: 0,
@@ -193,6 +196,7 @@
         pose_interest: 0,
         action_interest: 0,
         sync_motion3d: 0,
+        sidereal_motion: 0,
         sim_pose: 0,
         sim_action: 0,
         sim_hand: 0,
@@ -410,6 +414,7 @@
           "pose_interest",
           "action_interest",
           "sync_motion3d",
+          "sidereal_motion",
         ]}
       />
       <Key align="end" bind:hiddenSeries />

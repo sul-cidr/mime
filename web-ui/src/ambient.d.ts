@@ -114,14 +114,19 @@ type HandRecord = {
 type FrameRecord = {
   frame: number;
   badScore: number;
+  faceCt: number;
+  handCt: number;
   trackCt: number;
   isShot: number | undefined;
   movement: number | undefined;
+  movement3d: number | undefined;
+  joint_movement3d: number | undefined;
   pose_interest: number | undefined;
   action_interest: number | undefined;
   sync_motion3d: number | undefined;
+  sidereal_motion: number | undefined;
   sim_pose: number | undefined;
-  sim_move: number | undefined;
+  sim_action: number | undefined;
   sim_hand: number | undefined;
   time: string | undefined;
   shot: number | 0;

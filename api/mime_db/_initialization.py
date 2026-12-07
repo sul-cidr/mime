@@ -211,6 +211,7 @@ async def initialize_db(conn, drop=False) -> None:
                 frame.pose_interest,
                 frame.action_interest,
                 frame.sync_motion3d,
+                frame.sidereal_motion,
                 CASE
                   WHEN frame.total_movement = 'NaN'
                   THEN 0.0
