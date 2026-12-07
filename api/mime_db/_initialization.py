@@ -213,11 +213,6 @@ async def initialize_db(conn, drop=False) -> None:
                 frame.sync_motion3d,
                 frame.sidereal_motion,
                 CASE
-                  WHEN frame.total_movement = 'NaN'
-                  THEN 0.0
-                  ELSE ROUND(frame.total_movement::numeric, 2)
-                END AS "movement",
-                CASE
                   WHEN frame.total_movement3d = 'NaN'
                   THEN 0.0
                   ELSE ROUND(frame.total_movement3d::numeric, 2)

@@ -118,7 +118,6 @@ type FrameRecord = {
   handCt: number;
   trackCt: number;
   isShot: number | undefined;
-  movement: number | undefined;
   movement3d: number | undefined;
   joint_movement3d: number | undefined;
   pose_interest: number | undefined;

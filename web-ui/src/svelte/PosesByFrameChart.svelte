@@ -82,7 +82,6 @@
    * deployed production version.
    */
   const seriesToFit = [
-    "movement",
     "movement3d",
     "joint_movement3d",
     "badScore",
@@ -92,7 +91,6 @@
   ]; // always normalize these between 0 and maxValue
 
   const seriesToSmooth = [
-    "movement",
     "movement3d",
     "joint_movement3d",
     "pose_interest",
@@ -165,7 +163,6 @@
           handCt: 0,
           trackCt: 0,
           isShot: 0,
-          movement: 0,
           movement3d: 0,
           joint_movement3d: 0,
           pose_interest: 0,
@@ -190,7 +187,6 @@
         handCt: 0,
         trackCt: 0,
         isShot: 0,
-        movement: 0,
         movement3d: 0,
         joint_movement3d: 0,
         pose_interest: 0,
@@ -408,7 +404,6 @@
           "sim_hand",
           "isShot",
           "badScore",
-          "movement",
           "movement3d",
           "joint_movement3d",
           "pose_interest",
