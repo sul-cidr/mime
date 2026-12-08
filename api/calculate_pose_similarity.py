@@ -134,6 +134,7 @@ async def main() -> None:
     poses_by_frame = poses_df.groupby("frame")
 
     pose_similarities_per_frame = {}
+    pose_distances_per_frame = {}
     # pose_gaze_similarities_per_frame = {}
     # pose_orient_similarities_per_frame = {}
 
@@ -161,16 +162,31 @@ async def main() -> None:
         #   pose_orient_vectors.append(orientation_vector)
 
         # gaze_similarities = cosine_similarity(np.array(pose_gaze_vectors))
-        # pose_gaze_similarities_per_frame[poses_by_frame["frame"].item()] = np.mean(gaze_similarities[0][1:])
+        # pose_gaze_similarities_per_frame[poses_by_frame["frame"].iloc[0]] = np.mean(gaze_similarities[0][1:])
 
         # orient_similarities = cosine_similarity(np.array(pose_orient_vectors))
-        # pose_orient_similarities_per_frame[poses_by_frame["frame"].item()] = np.mean(orient_similarities[0][1:])
+        # pose_orient_similarities_per_frame[poses_by_frame["frame"].iloc[0] = np.mean(orient_similarities[0][1:])
 
-        pose_angles = [vector.to_numpy() for vector in frame_poses_df["coco13_angles3d"]]
-        pose_similarities = cosine_similarity(np.array(pose_angles))
-        pose_similarities_per_frame[frame_poses_df["frame"].item()] = np.mean(
+        # XXX This doesn't work
+        #pose_angles = [vector.to_numpy() for vector in frame_poses_df["coco13_angles3d"]]
+        #pose_similarities = cosine_similarity(np.array(pose_angles))
+        #pose_similarities_per_frame[frame_poses_df["frame"].iloc[0]] = np.mean(
+        #    pose_similarities[0][1:]
+        #)
+
+        # This works pretty well
+        pose_embed = [vector.to_numpy() for vector in frame_poses_df["poem_embedding"]]
+        pose_similarities = cosine_similarity(np.array(pose_embed))
+        pose_similarities_per_frame[frame_poses_df["frame"].iloc[0]] = np.mean(
             pose_similarities[0][1:]
         )
+
+        # This works OK, but not great
+        #pose_coords = [vector.to_numpy() for vector in frame_poses_df["global3d_coco13"]]
+        #pose_similarities = cosine_similarity(np.array(pose_coords))
+        #pose_similarities_per_frame[frame_poses_df["frame"].iloc[0]] = np.mean(
+        #    pose_similarities[0][1:]
+        #)
 
     all_frame_pose_similarities = []
     for f in range(video_frame_count):
