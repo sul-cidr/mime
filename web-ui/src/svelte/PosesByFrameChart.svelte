@@ -41,6 +41,7 @@
     "tan",
     "#fA8072BB", // salmon
     "brown",
+    "purple",
     "deeppink",
     "forestgreen",
   ];
