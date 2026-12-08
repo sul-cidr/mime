@@ -137,7 +137,9 @@ async def main() -> None:
     # pose_gaze_similarities_per_frame = {}
     # pose_orient_similarities_per_frame = {}
 
-    logging.info(f"Calculating per-frame similarities for {len(poses_by_frame)} frames")
+    logging.info(
+        f"Calculating per-frame similarities for {len(poses_by_frame)} populated frames out of {video_frame_count}"
+    )
 
     for _, frame_poses_df in poses_by_frame:
         if len(frame_poses_df) <= 1:
@@ -159,14 +161,14 @@ async def main() -> None:
         #   pose_orient_vectors.append(orientation_vector)
 
         # gaze_similarities = cosine_similarity(np.array(pose_gaze_vectors))
-        # pose_gaze_similarities_per_frame[poses_by_frame["frame"] = np.mean(gaze_similarities[0][1:])
+        # pose_gaze_similarities_per_frame[poses_by_frame["frame"].item()] = np.mean(gaze_similarities[0][1:])
 
         # orient_similarities = cosine_similarity(np.array(pose_orient_vectors))
-        # pose_orient_similarities_per_frame[poses_by_frame["frame"] = np.mean(orient_similarities[0][1:])
+        # pose_orient_similarities_per_frame[poses_by_frame["frame"].item()] = np.mean(orient_similarities[0][1:])
 
         pose_angles = [vector.to_numpy() for vector in frame_poses_df["coco13_angles3d"]]
         pose_similarities = cosine_similarity(np.array(pose_angles))
-        pose_similarities_per_frame[frame_poses_df["frame"]] = np.mean(
+        pose_similarities_per_frame[frame_poses_df["frame"].item()] = np.mean(
             pose_similarities[0][1:]
         )
 
