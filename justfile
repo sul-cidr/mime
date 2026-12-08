@@ -78,6 +78,10 @@ default:
   docker compose exec -T api sh -c "LOG_LEVEL=$LOG_LEVEL /app/calculate_sidereal_motion.py --video-path \"\$VIDEO_SRC_FOLDER/$1\""
 
 # Provide path to video file relative to $VIDEO_SRC_FOLDER
+@calculate-pose-similarity path: && refresh-db-views
+  docker compose exec -T api sh -c "LOG_LEVEL=$LOG_LEVEL /app/calculate_pose_similarity.py --video-path \"\$VIDEO_SRC_FOLDER/$1\""
+
+# Provide path to video file relative to $VIDEO_SRC_FOLDER
 @recalculate-motion path tick_interval="0": && refresh-db-views
   docker compose exec -T api sh -c "LOG_LEVEL=$LOG_LEVEL /app/track_video_motion.py --replace --video-path \"\$VIDEO_SRC_FOLDER/$1\" --tick-interval $2"
 

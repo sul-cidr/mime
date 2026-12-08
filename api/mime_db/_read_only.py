@@ -32,7 +32,8 @@ async def get_pose_data_by_frame(self, video_id: UUID) -> list:
                pose_interest,
                action_interest,
                sync_motion3d,
-               sidereal_motion
+               sidereal_motion,
+               pose_similarity
            FROM video_frame_meta
            WHERE video_id = $1;
         """,

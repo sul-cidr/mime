@@ -199,6 +199,32 @@ async def add_frame_sidereal_motion(
             )
 
 
+async def add_frame_pose_similarity(
+    self,
+    video_id: UUID | None,
+    avg_per_frame_pose_similarity,  # Just an array of similarity values, one per frame in the video
+) -> None:
+    async with self._pool.acquire() as conn:
+        await conn.execute(
+            """
+            ALTER TABLE frame ADD COLUMN IF NOT EXISTS pose_similarity FLOAT DEFAULT 0.0
+            ;
+            """
+        )
+        for f, avg_pose_similarity in enumerate(avg_per_frame_pose_similarity):
+            await conn.execute(
+                """
+                UPDATE frame
+                SET pose_similarity = $1
+                WHERE video_id = $2 AND frame = $3
+                ;
+                """,
+                avg_pose_similarity,
+                video_id,
+                f + 1,  # Frames in the DB are 1-indexed
+            )
+
+
 async def add_frame_movement(
     self,
     video_id: UUID | None,

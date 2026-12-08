@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""CLI to compute per-frame pose similarity, sidereal motion for a video in the db."""
+"""CLI to compute per-frame sidereal motion for a video in the db."""
 
 import argparse
 import asyncio

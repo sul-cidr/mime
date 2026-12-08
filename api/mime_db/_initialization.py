@@ -43,6 +43,8 @@ async def initialize_db(conn, drop=False) -> None:
             pose_interest FLOAT DEFAULT 0.0,
             action_interest FLOAT DEFAULT 0.0,
             sync_motion3d FLOAT DEFAULT 0.0,
+            sidereal_motion FLOAT DEFAULT 0.0,
+            pose_similarity FLOAT DEFAULT 0.0,
             PRIMARY KEY(video_id, frame)
         )
         ;
@@ -212,6 +214,7 @@ async def initialize_db(conn, drop=False) -> None:
                 frame.action_interest,
                 frame.sync_motion3d,
                 frame.sidereal_motion,
+                frame.pose_similarity,
                 CASE
                   WHEN frame.total_movement3d = 'NaN'
                   THEN 0.0
