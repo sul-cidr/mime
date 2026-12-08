@@ -123,6 +123,7 @@ type FrameRecord = {
   pose_interest: number | undefined;
   action_interest: number | undefined;
   sync_motion3d: number | undefined;
+  pose_similarity: number | undefined;
   sidereal_motion: number | undefined;
   sim_pose: number | undefined;
   sim_action: number | undefined;
