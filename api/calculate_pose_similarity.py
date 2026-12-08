@@ -118,8 +118,6 @@ async def main() -> None:
     # Get video metadata and add to database
     video_name = video_path.name
     video_id = await db.get_video_id(video_name)
-    video_metadata = await db.get_video_by_id(video_id)
-    video_frame_count = video_metadata["frame_count"]
 
     logging.info("Getting shots, poses, and frame data from DB")
 
@@ -134,33 +132,35 @@ async def main() -> None:
     poses_by_frame = poses_df.groupby("frame")
 
     pose_similarities_per_frame = []
-    pose_gaze_similarities_per_frame = []
-    pose_orient_similarities_per_frame = []
+    # pose_gaze_similarities_per_frame = []
+    # pose_orient_similarities_per_frame = []
+
+    logging.info(f"Calculating per-frame similarities for {len(poses_by_frame)} frames")
 
     for f, frame_poses_df in poses_by_frame:
         if len(frame_poses_df) <= 1:
             continue
 
-        pose_gaze_vectors = []
-        pose_orient_vectors = []
+        # pose_gaze_vectors = []
+        # pose_orient_vectors = []
         pose_keypoints3d = frame_poses_df["global3d_coco13"]
         pose_cameras = frame_poses_df["camera"].to_list()
         for p, pose_kpts3d in enumerate(pose_keypoints3d):
-            projected_pose = project_pose(pose_kpts3d, pose_cameras[p])
-            _, direction_vector = estimate_gaze_from_landmarks(
-                projected_pose[0], projected_pose[1], projected_pose[2]
-            )
-            pose_gaze_vectors.append(direction_vector)
-            orientation_vector = estimate_orientation_from_landmarks(
-                projected_pose[1], projected_pose[2]
-            )
-            pose_orient_vectors.append(orientation_vector)
+            #projected_pose = project_pose(pose_kpts3d, pose_cameras[p])
+            # _, direction_vector = estimate_gaze_from_landmarks(
+            #    projected_pose[0], projected_pose[1], projected_pose[2]
+            # )
+            # pose_gaze_vectors.append(direction_vector)
+            # orientation_vector = estimate_orientation_from_landmarks(
+            #    projected_pose[1], projected_pose[2]
+            # )
+            # pose_orient_vectors.append(orientation_vector)
 
-        gaze_similarities = cosine_similarity(np.array(pose_gaze_vectors))
-        pose_gaze_similarities_per_frame.append(np.mean(gaze_similarities[0][1:]))
+        # gaze_similarities = cosine_similarity(np.array(pose_gaze_vectors))
+        # pose_gaze_similarities_per_frame.append(np.mean(gaze_similarities[0][1:]))
 
-        orient_similarities = cosine_similarity(np.array(pose_orient_vectors))
-        pose_orient_similarities_per_frame.append(np.mean(orient_similarities[0][1:]))
+        # orient_similarities = cosine_similarity(np.array(pose_orient_vectors))
+        # pose_orient_similarities_per_frame.append(np.mean(orient_similarities[0][1:]))
 
         pose_angles = [vector.to_numpy() for vector in frame_poses_df["coco13_angles3d"]]
         pose_similarities = cosine_similarity(np.array(pose_angles))
@@ -176,7 +176,9 @@ async def main() -> None:
         # all_distances.extend(upper_diagonal)
         # all_mean_distances_per_frame.append(mean_interpose_distance)
 
-        await db.add_frame_pose_similarity(video_id, pose_similarities_per_frame)
+    logging.info("Adding per-frame pose similarities to the DB for this video")
+
+    await db.add_frame_pose_similarity(video_id, pose_similarities_per_frame)
 
 
 if __name__ == "__main__":
