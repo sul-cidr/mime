@@ -143,18 +143,18 @@ async def main() -> None:
 
         # pose_gaze_vectors = []
         # pose_orient_vectors = []
-        pose_keypoints3d = frame_poses_df["global3d_coco13"]
-        pose_cameras = frame_poses_df["camera"].to_list()
-        for p, pose_kpts3d in enumerate(pose_keypoints3d):
-            #projected_pose = project_pose(pose_kpts3d, pose_cameras[p])
-            # _, direction_vector = estimate_gaze_from_landmarks(
-            #    projected_pose[0], projected_pose[1], projected_pose[2]
-            # )
-            # pose_gaze_vectors.append(direction_vector)
-            # orientation_vector = estimate_orientation_from_landmarks(
-            #    projected_pose[1], projected_pose[2]
-            # )
-            # pose_orient_vectors.append(orientation_vector)
+        # pose_keypoints3d = frame_poses_df["global3d_coco13"]
+        # pose_cameras = frame_poses_df["camera"].to_list()
+        # for p, pose_kpts3d in enumerate(pose_keypoints3d):
+        #    projected_pose = project_pose(pose_kpts3d, pose_cameras[p])
+        #    _, direction_vector = estimate_gaze_from_landmarks(
+        #        projected_pose[0], projected_pose[1], projected_pose[2]
+        #   )
+        #   pose_gaze_vectors.append(direction_vector)
+        #   orientation_vector = estimate_orientation_from_landmarks(
+        #       projected_pose[1], projected_pose[2]
+        #   )
+        #   pose_orient_vectors.append(orientation_vector)
 
         # gaze_similarities = cosine_similarity(np.array(pose_gaze_vectors))
         # pose_gaze_similarities_per_frame.append(np.mean(gaze_similarities[0][1:]))
