@@ -77,13 +77,6 @@ async def main() -> None:
     )
 
     parser.add_argument("--video-path", action="store", required=True)
-    parser.add_argument(
-        "--tick-interval",
-        action="store",
-        type=float,
-        required=False,
-        default=0.0,
-    )
 
     args = parser.parse_args()
 
