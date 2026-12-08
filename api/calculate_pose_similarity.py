@@ -118,6 +118,8 @@ async def main() -> None:
     # Get video metadata and add to database
     video_name = video_path.name
     video_id = await db.get_video_id(video_name)
+    video_metadata = await db.get_video_by_id(video_id)
+    video_frame_count = video_metadata["frame_count"]
 
     logging.info("Getting shots, poses, and frame data from DB")
 
@@ -131,13 +133,13 @@ async def main() -> None:
 
     poses_by_frame = poses_df.groupby("frame")
 
-    pose_similarities_per_frame = []
-    # pose_gaze_similarities_per_frame = []
-    # pose_orient_similarities_per_frame = []
+    pose_similarities_per_frame = {}
+    # pose_gaze_similarities_per_frame = {}
+    # pose_orient_similarities_per_frame = {}
 
     logging.info(f"Calculating per-frame similarities for {len(poses_by_frame)} frames")
 
-    for f, frame_poses_df in poses_by_frame:
+    for _, frame_poses_df in poses_by_frame:
         if len(frame_poses_df) <= 1:
             continue
 
@@ -157,28 +159,27 @@ async def main() -> None:
         #   pose_orient_vectors.append(orientation_vector)
 
         # gaze_similarities = cosine_similarity(np.array(pose_gaze_vectors))
-        # pose_gaze_similarities_per_frame.append(np.mean(gaze_similarities[0][1:]))
+        # pose_gaze_similarities_per_frame[poses_by_frame["frame"] = np.mean(gaze_similarities[0][1:])
 
         # orient_similarities = cosine_similarity(np.array(pose_orient_vectors))
-        # pose_orient_similarities_per_frame.append(np.mean(orient_similarities[0][1:]))
+        # pose_orient_similarities_per_frame[poses_by_frame["frame"] = np.mean(orient_similarities[0][1:])
 
         pose_angles = [vector.to_numpy() for vector in frame_poses_df["coco13_angles3d"]]
         pose_similarities = cosine_similarity(np.array(pose_angles))
-        pose_similarities_per_frame.append(np.mean(pose_similarities[0][1:]))
+        pose_similarities_per_frame[frame_poses_df["frame"]] = np.mean(
+            pose_similarities[0][1:]
+        )
 
-        # pose_centroids = frame_poses_df.apply(
-        #     lambda x: get_projected_pose_centroid(x.keypoints3d, x.camera), axis=1
-        # )
-        # pose_centroids = [list(centroid) for centroid in pose_centroids]
-        # dist_matrix = distance_matrix(pose_centroids, pose_centroids)
-        # upper_diagonal = list(dist_matrix[np.triu_indices(len(dist_matrix), k=1)])
-        # mean_interpose_distance = np.mean(upper_diagonal)
-        # all_distances.extend(upper_diagonal)
-        # all_mean_distances_per_frame.append(mean_interpose_distance)
+    all_frame_pose_similarities = []
+    for f in range(video_frame_count):
+        if f in pose_similarities_per_frame:
+            all_frame_pose_similarities.append(pose_similarities_per_frame[f])
+        else:
+            all_frame_pose_similarities.append(0)
 
     logging.info("Adding per-frame pose similarities to the DB for this video")
 
-    await db.add_frame_pose_similarity(video_id, pose_similarities_per_frame)
+    await db.add_frame_pose_similarity(video_id, all_frame_pose_similarities)
 
 
 if __name__ == "__main__":
