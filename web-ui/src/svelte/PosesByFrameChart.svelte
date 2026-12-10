@@ -271,9 +271,6 @@
     let i = 1;
     // Assumption: frames are already sorted by fillEmptyFrames()
     frames.forEach((frame: Record<string, any>) => {
-      // in the tooltips for frames with matching poses. Either the tooltip
-      // code should be customized to hide these, or we shouldn't use this
-      // method at all for highlighting matching frames.
       frame["sim_pose"] = i in similarPoseFrames ? maxValue : 0;
       frame["sim_action"] = i in similarActionFrames ? maxValue : 0;
       frame["sim_hand"] = i in similarHandFrames ? maxValue : 0;
@@ -359,7 +356,7 @@
     });
     xTicks = Array.from(
       { length: TOTAL_XTICKS },
-      (_, i) => i * (Math.ceil($currentVideo.frame_count / TOTAL_XTICKS)),
+      (_, i) => i * Math.ceil($currentVideo.frame_count / TOTAL_XTICKS),
     );
   }
 
@@ -405,6 +402,8 @@
         {formatTitle}
         dataset={timelineData}
         hiddenKeys={[
+          "faceCt",
+          "handCt",
           "sim_pose",
           "sim_action",
           "sim_hand",
@@ -414,9 +413,9 @@
           "joint_movement3d",
           "pose_interest",
           "action_interest",
-          "sync_motion3d",
-          "sidereal_motion",
-          "pose_similarity",
+          //"sync_motion3d",
+          //"sidereal_motion",
+          //"pose_similarity",
         ]}
       />
       <Key align="end" bind:hiddenSeries />

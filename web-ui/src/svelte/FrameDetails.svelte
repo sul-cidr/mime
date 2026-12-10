@@ -41,10 +41,14 @@
       <dl class="grid grid-cols-2 gap-1 p-4 [&>dt]:font-bold">
         <dt>#Tracked Poses:</dt>
         <dd>{trackCt}</dd>
-        <dt>#Detected Faces:</dt>
-        <dd>{faceCt}</dd>
-        <dt>#Detected Hands:</dt>
-        <dd>{handCt}</dd>
+        {#if faceCt}
+          <dt>#Detected Faces:</dt>
+          <dd>{faceCt}</dd>
+        {/if}
+        {#if handCt}
+          <dt>#Detected Hands:</dt>
+          <dd>{handCt}</dd>
+        {/if}
         <dt>Time:</dt>
         <dd>{formatSeconds(($currentFrame || 0) / $currentVideo.fps)}</dd>
         {#if shot != 0}
