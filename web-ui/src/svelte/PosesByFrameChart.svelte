@@ -45,6 +45,7 @@
     "deeppink",
     "forestgreen",
   ];
+  const TOTAL_XTICKS = 8;
   const formatTickXAsTime = (d: number) => {
     return new Date((d / $currentVideo.fps) * 1000)
       .toISOString()
@@ -357,8 +358,8 @@
       valueTo: "value",
     });
     xTicks = Array.from(
-      { length: Math.ceil($currentVideo.frame_count / 10000) },
-      (_, i) => i * 10000,
+      { length: TOTAL_XTICKS },
+      (_, i) => i * (Math.ceil($currentVideo.frame_count / TOTAL_XTICKS)),
     );
   }
 
