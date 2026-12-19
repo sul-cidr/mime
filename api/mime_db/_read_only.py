@@ -385,6 +385,7 @@ async def get_nearest_actions(
     track_id: int,
     max_distance="Infinity",
     avoid_shot=-1,
+    frames_between_matches=0,
     limit=500,
 ) -> list:
     if isinstance(video_param, str) and video_param.find("ALL|") != -1:
@@ -398,19 +399,28 @@ async def get_nearest_actions(
         f"""
         WITH action_results AS(
             WITH search_results AS(
-                SELECT pose.video_id, video.video_name, pose.frame, pose.pose_idx, pose.track_id, pose.norm, pose.keypoints, {distance_subquery} AS distance, pose.ava_action AS ava_action, pose.action_labels AS action_labels, frame.shot AS shot FROM pose, frame, video
+                SELECT pose.video_id, video.video_name, pose.frame, pose.pose_idx, pose.track_id, pose.norm, pose.keypoints, {distance_subquery} AS distance, pose.ava_action AS ava_action, pose.action_labels AS action_labels, frame.shot AS shot, RANK() OVER (ORDER BY {distance_subquery}) AS rank FROM pose, frame, video
                 WHERE {pose_subquery} AND video.id=pose.video_id AND frame.video_id = pose.video_id AND pose.frame = frame.frame AND NOT (frame.shot = $3 OR (pose.frame = $1 AND pose.track_id = $2))
                 ORDER BY distance
                 LIMIT $4
             )
-            SELECT * from search_results where search_results.distance < $5
+            SELECT * from search_results WHERE search_results.distance < $6 AND
+                NOT EXISTS (
+                    SELECT 1
+                    FROM search_results sr2
+                    WHERE sr2.rank < search_results.rank
+                    AND sr2.video_id = search_results.video_id
+                    and ABS(sr2.frame - search_results.frame) < $5
+                )
         )
         SELECT action_results.*, face.cluster_id AS face_cluster_id FROM action_results LEFT JOIN face ON face.video_id = action_results.video_id AND face.frame = action_results.frame AND face.pose_idx = action_results.pose_idx
+            ORDER BY action_results.distance
         """,
         frame,
         track_id,
         avoid_shot,
         limit,
+        frames_between_matches,
         max_distance,
     )
 

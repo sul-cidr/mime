@@ -24,6 +24,9 @@
   let actionPoses: Array<PoseRecord>;
   let displayOption = "show_both";
 
+  let framesBetweenMatches = 30;
+  let skipFramesBetweenMatches = false;
+
   const simStep = 5;
   let simPager = {
     page: 0,
@@ -64,6 +67,7 @@
     searchAllVideos: boolean,
     searchThresholds: { [id: string]: number },
     avoidShot: boolean,
+    framesBetweenMatches: number,
   ) {
     if (thisActionPose === null) return [];
 
@@ -72,7 +76,7 @@
       videoParam = `ALL|${thisActionPose.video_id}`;
     }
     const response = await fetch(
-      `${API_BASE}/actions/similar/${searchThresholds["total_results"]}/${similarityMetric}|${searchThresholds[similarityMetric]}/${videoParam}/${thisActionPose.frame}/${thisActionPose.track_id}/${avoidShot ? thisActionPose.shot : -1}/`,
+      `${API_BASE}/actions/similar/${searchThresholds["total_results"]}/${similarityMetric}|${searchThresholds[similarityMetric]}/${videoParam}/${thisActionPose.frame}/${thisActionPose.track_id}/${avoidShot ? thisActionPose.shot : -1}/${skipFramesBetweenMatches ? framesBetweenMatches : 0}/`,
     );
 
     return await response.json();
@@ -84,6 +88,7 @@
     $searchAllVideos,
     $searchThresholds,
     avoidShotInResults,
+    skipFramesBetweenMatches ? framesBetweenMatches : 0,
   ).then((data) => updateActionData(data));
 </script>
 
@@ -167,7 +172,7 @@
                   $currentActionPose.frame / $currentVideo.fps,
                 )}
               </li>
-              <li>Query pose</li>
+              <li>Query action</li>
               <li>
                 <ul>
                   {#each $currentActionPose.action_labels as action}
@@ -275,25 +280,49 @@
           {/if}
         {/each}
       </div>
-      <div class="flex items-center space-x-5">
+    {/if}
+    <div class="flex items-center space-x-10">
+      <SlideToggle
+        name="avoid-shot-toggle"
+        bind:checked={avoidShotInResults}
+        size="sm"
+      >
+        Exclude current shot
+      </SlideToggle>
+      <div class="hide-paginator-label flex items-center">
+        <span>Similar actions</span>
+        <Paginator
+          bind:settings={simPager}
+          showFirstLastButtons={false}
+          showPreviousNextButtons={true}
+          amountText="Poses"
+        />
+      </div>
+      <div class="flex items-center space-x-2">
         <SlideToggle
-          name="avoid-shot-toggle"
-          bind:checked={avoidShotInResults}
+          name="skip-frames-toggle"
+          bind:checked={skipFramesBetweenMatches}
           size="sm"
         >
-          Exclude current shot
+          Skip frames between matches{#if skipFramesBetweenMatches}:{/if}
         </SlideToggle>
-        <div class="hide-paginator-label flex items-center">
-          <span>Similar action poses</span>
-          <Paginator
-            bind:settings={simPager}
-            showFirstLastButtons={false}
-            showPreviousNextButtons={true}
-            amountText="Poses"
-          />
+        <div class="flex">
+          <label hidden={!skipFramesBetweenMatches}>
+            <input
+              type="number"
+              name="skip-frames-window"
+              value={framesBetweenMatches}
+              on:change={(e) =>
+                (framesBetweenMatches = parseInt(e.currentTarget.value))}
+              size="3"
+              min="0"
+              max="999"
+              step="10"
+            />
+          </label>
         </div>
       </div>
-    {/if}
+    </div>
   </section>
 {/if}
 

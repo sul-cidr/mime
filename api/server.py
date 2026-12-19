@@ -422,7 +422,7 @@ async def get_nearest_hands(
 
 
 @mime_api.get(
-    "/actions/similar/{max_results}/{metric_and_max}/{video_param}/{frame}/{track_id}/{avoid_shot}/"
+    "/actions/similar/{max_results}/{metric_and_max}/{video_param}/{frame}/{track_id}/{avoid_shot}/{frames_between_matches}/"
 )
 async def get_nearest_actions(
     max_results: int,
@@ -431,6 +431,7 @@ async def get_nearest_actions(
     frame: int,
     track_id: int,
     avoid_shot: int,
+    frames_between_matches: int,
     request: Request,
 ):
     # metric is probably always cosine
@@ -442,6 +443,7 @@ async def get_nearest_actions(
         track_id,
         float(max_distance),
         avoid_shot,
+        frames_between_matches,
         max_results,
     )
 
