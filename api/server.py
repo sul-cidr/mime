@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_utils.timing import add_timing_middleware
+from PIL import Image
 
 from lib.json_encoder import MimeJSONEncoder
 from lib.pose_drawing import pad_and_excerpt_image
@@ -53,6 +54,27 @@ mime_api.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+async def resize_frame_image(
+    video_id: UUID, img: np.ndarray, request: Request
+) -> np.ndarray:
+    img_width = img.shape[1]
+    img_height = img.shape[0]
+    video = await request.app.state.db.get_video_by_id(video_id)
+    video_width = int(video["width"])
+    video_height = int(video["height"])
+    # Crop pixel values are always given in the scale of the ingested video.
+    # So if the available video is smaller, the frame should be upscaled to the
+    # dimensions of the original video.
+    if (img_width != video_width) or (img_height != video_height):
+        pil_img = Image.fromarray(img)
+        resized_pil = pil_img.resize(
+            (video_width, video_height), resample=Image.Resampling.LANCZOS
+        )
+        img = np.array(resized_pil)
+        pil_img.close()
+    return img
 
 
 async def get_frame_image(video_id: UUID, frame: int, request: Request) -> np.ndarray:
@@ -98,6 +120,7 @@ async def get_frame(video_id: UUID, frame: int, request: Request):
 @mime_api.get("/frame/excerpt/{video_id}/{frame}/{xywh}/")
 async def get_frame_region(video_id: UUID, frame: int, xywh: str, request: Request):
     img = await get_frame_image(video_id, frame, request)
+    img = await resize_frame_image(video_id, img, request)
     x, y, w, h = [round(float(elt)) for elt in xywh.split(",")]
     img_region = pad_and_excerpt_image(img, x, y, w, h)
     return Response(
@@ -111,6 +134,7 @@ async def get_frame_region_resized(
     video_id: UUID, frame: int, xywh_resize: str, request: Request
 ):
     img = await get_frame_image(video_id, frame, request)
+    img = await resize_frame_image(video_id, img, request)
     xywh, resize_dims = xywh_resize.split("|")
     x, y, w, h = [round(float(elt)) for elt in xywh.split(",")]
     img_region = pad_and_excerpt_image(img, x, y, w, h)
