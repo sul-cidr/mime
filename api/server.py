@@ -297,7 +297,7 @@ async def hands_by_frame(video_id: UUID, frame: int, request: Request):
 
 # compares a known pose from the DB to others in the DB (c.f. "search_nearest_")
 @mime_api.get(
-    "/poses/similar/{max_results}/{metric_and_max}/{video_param}/{frame}/{pose_idx}/{avoid_shot}/"
+    "/poses/similar/{max_results}/{metric_and_max}/{video_param}/{frame}/{pose_idx}/{avoid_shot}/{frames_between_matches}/"
 )
 async def get_nearest_poses(
     max_results: int,
@@ -306,6 +306,7 @@ async def get_nearest_poses(
     frame: int,
     pose_idx: int,
     avoid_shot: int,
+    frames_between_matches: int,
     request: Request,
 ):
     metric, max_distance = metric_and_max.split("|")
@@ -326,6 +327,7 @@ async def get_nearest_poses(
         embedding,
         float(max_distance),
         avoid_shot,
+        frames_between_matches,
         max_results,
     )
 
@@ -336,12 +338,15 @@ async def get_nearest_poses(
 
 
 # searches the DB for similar poses to pose coords from webcam or other source
-@mime_api.get("/poses/similar/{max_results}/{metric_and_max}/{video_param}/{coords}/")
+@mime_api.get(
+    "/poses/similar/{max_results}/{metric_and_max}/{video_param}/{coords}/{frames_between_matches}/"
+)
 async def search_nearest_poses(
     max_results: int,
     metric_and_max: str,
     video_param: UUID | str,
     coords: str,
+    frames_between_matches: int,
     request: Request,
 ):
     metric, max_distance = metric_and_max.split("|")
@@ -368,6 +373,7 @@ async def search_nearest_poses(
         metric,
         embedding,
         float(max_distance),
+        frames_between_matches,
         max_results,
     )
 
@@ -379,7 +385,7 @@ async def search_nearest_poses(
 
 # compares a known hand from the DB to others in the DB
 @mime_api.get(
-    "/hands/similar/{max_results}/{metric_and_max}/{video_param}/{frame}/{pose_idx}/{is_right}/{avoid_shot}/"
+    "/hands/similar/{max_results}/{metric_and_max}/{video_param}/{frame}/{pose_idx}/{is_right}/{avoid_shot}/{frames_between_matches}/"
 )
 async def get_nearest_hands(
     max_results: int,
@@ -389,6 +395,7 @@ async def get_nearest_hands(
     pose_idx: int,
     is_right: bool,
     avoid_shot: int,
+    frames_between_matches: int,
     request: Request,
 ):
     metric, max_distance = metric_and_max.split("|")
@@ -412,6 +419,7 @@ async def get_nearest_hands(
         embedding,
         float(max_distance),
         avoid_shot,
+        frames_between_matches,
         max_results,
     )
 

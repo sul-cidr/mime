@@ -212,6 +212,7 @@ async def search_by_pose(
     metric="cosine",
     embedding="norm",
     max_distance="Infinity",
+    frames_between_matches=0,
     limit=500,
 ) -> list:
     if isinstance(video_param, str) and video_param.find("ALL|") != -1:
@@ -227,14 +228,36 @@ async def search_by_pose(
 
     return await self._pool.fetch(
         f"""
-    WITH search_results AS(
-        SELECT pose.video_id, video.video_name, pose.frame, pose.pose_idx, pose.norm, pose.keypoints, {distance} AS distance, frame.shot AS shot, face.cluster_id AS face_cluster_id FROM pose, frame, face, video
-        WHERE {pose_subquery} AND video.id = pose.video_id AND frame.video_id = pose.video_id AND face.video_id = pose.video_id AND face.frame = pose.frame AND face.pose_idx = pose.pose_idx AND pose.frame = frame.frame ORDER BY distance
-        LIMIT $1
+    WITH pose_results AS (
+        WITH search_results AS (
+            SELECT pose.video_id,
+                video.video_name,
+                pose.frame,
+                pose.pose_idx,
+                pose.norm,
+                pose.keypoints,
+                {distance} AS distance,
+                frame.shot AS shot,
+                face.cluster_id AS face_cluster_id,
+                RANK() OVER (ORDER BY {distance}) AS rank
+            FROM pose, frame, face, video
+            WHERE {pose_subquery} AND video.id = pose.video_id AND frame.video_id = pose.video_id AND face.video_id = pose.video_id AND face.frame = pose.frame AND face.pose_idx = pose.pose_idx AND pose.frame = frame.frame
+            ORDER BY distance
+            LIMIT $1
+        )
+        SELECT * FROM search_results WHERE search_results.distance < {max_distance} AND
+            NOT EXISTS (
+                SELECT 1
+                FROM search_results sr2
+                WHERE sr2.rank < search_results.rank
+                AND sr2.video_id = search_results.video_id
+                and ABS(sr2.frame - search_results.frame) < $2
+            )
     )
-    SELECT * from search_results where search_results.distance < {max_distance}
+    SELECT * from pose_results where pose_results.distance < {max_distance}
     """,
         limit,
+        frames_between_matches,
     )
 
 
@@ -247,6 +270,7 @@ async def get_nearest_poses(
     embedding="norm",
     max_distance="Infinity",
     avoid_shot=-1,
+    frames_between_matches=0,
     limit=500,
 ) -> list:
     if isinstance(video_param, str) and video_param.find("ALL|") != -1:
@@ -272,35 +296,47 @@ async def get_nearest_poses(
 
     return await self._pool.fetch(
         f"""
-        WITH search_results AS (
-          SELECT pose.video_id,
-                 video.video_name,
-                 pose.frame,
-                 pose.pose_idx,
-                 pose.norm,
-                 pose.keypoints,
-                 {distance} AS distance,
-                 frame.shot AS shot,
-                 face.landmarks AS face_landmarks,
-                 face.cluster_id AS face_cluster_id
-          FROM pose
-            INNER JOIN video ON video.id = pose.video_id
-            INNER JOIN frame ON frame.video_id = pose.video_id
-            AND frame.frame = pose.frame
-            LEFT JOIN face ON face.video_id = pose.video_id
-                          AND face.frame = pose.frame
-                          AND face.pose_idx = pose.pose_idx
-          WHERE {pose_subquery}
-            AND NOT ((pose.frame = $1 AND pose.pose_idx = $2) OR frame.shot = $3)
-          ORDER BY distance
-          LIMIT $4
+        WITH pose_results AS (
+            WITH search_results AS (
+                SELECT pose.video_id,
+                        video.video_name,
+                        pose.frame,
+                        pose.pose_idx,
+                        pose.norm,
+                        pose.keypoints,
+                        {distance} AS distance,
+                        frame.shot AS shot,
+                        face.landmarks AS face_landmarks,
+                        face.cluster_id AS face_cluster_id,
+                        RANK() OVER (ORDER BY {distance}) AS rank
+                FROM pose
+                    INNER JOIN video ON video.id = pose.video_id
+                    INNER JOIN frame ON frame.video_id = pose.video_id
+                    AND frame.frame = pose.frame
+                    LEFT JOIN face ON face.video_id = pose.video_id
+                                AND face.frame = pose.frame
+                                AND face.pose_idx = pose.pose_idx
+                WHERE {pose_subquery}
+                    AND NOT ((pose.frame = $1 AND pose.pose_idx = $2) OR frame.shot = $3)
+                ORDER BY distance
+                LIMIT $4
+            )
+            SELECT * FROM search_results WHERE search_results.distance < {max_distance} AND
+                NOT EXISTS (
+                    SELECT 1
+                    FROM search_results sr2
+                    WHERE sr2.rank < search_results.rank
+                    AND sr2.video_id = search_results.video_id
+                    and ABS(sr2.frame - search_results.frame) < $5
+                )
         )
-        SELECT * FROM search_results WHERE search_results.distance < {max_distance}
+        SELECT * FROM pose_results WHERE pose_results.distance < {max_distance}
         """,
         frame,
         pose_idx,
         avoid_shot,
         limit,
+        frames_between_matches,
     )
 
 
@@ -314,6 +350,7 @@ async def get_nearest_hands(
     embedding="joint_angles3d",
     max_distance="Infinity",
     avoid_shot=-1,
+    frames_between_matches=0,
     limit=500,
 ) -> list:
     if isinstance(video_param, str) and video_param.find("ALL|") != -1:
@@ -339,42 +376,54 @@ async def get_nearest_hands(
 
     return await self._pool.fetch(
         f"""
-        WITH search_results AS (
-            SELECT hand.video_id,
-                video.video_name,
-                hand.frame,
-                hand.pose_idx,
-                hand.is_right,
-                pose.norm,
-                pose.keypoints,
-                hand.keypoints2d AS search_hand_keypoints2d,
-                hand.is_right AS search_is_right,
-                hand.global_orient AS hand_global_orient,
-                {distance} AS distance,
-                frame.shot AS shot,
-                face.landmarks AS face_landmarks,
-                face.cluster_id AS face_cluster_id
-            FROM hand
-                INNER JOIN video ON video.id = hand.video_id
-                INNER JOIN pose ON pose.video_id = hand.video_id
-                    AND pose.pose_idx = hand.pose_idx
-                INNER JOIN frame ON frame.video_id = hand.video_id
-                    AND pose.frame = hand.frame
-                    AND frame.frame = hand.frame
-                LEFT JOIN face ON face.video_id = hand.video_id
-                    AND face.frame = hand.frame
-                    AND face.pose_idx = hand.pose_idx
-            WHERE {hand_subquery}
-                AND NOT ((hand.frame = $1 AND hand.pose_idx = $2) OR frame.shot = $3)
-            ORDER BY distance
-            LIMIT $4
+        WITH hand_results AS (
+            WITH search_results AS (
+                SELECT hand.video_id,
+                    video.video_name,
+                    hand.frame,
+                    hand.pose_idx,
+                    hand.is_right,
+                    pose.norm,
+                    pose.keypoints,
+                    hand.keypoints2d AS search_hand_keypoints2d,
+                    hand.is_right AS search_is_right,
+                    hand.global_orient AS hand_global_orient,
+                    {distance} AS distance,
+                    RANK() OVER (ORDER BY {distance}) AS rank,
+                    frame.shot AS shot,
+                    face.landmarks AS face_landmarks,
+                    face.cluster_id AS face_cluster_id
+                FROM hand
+                    INNER JOIN video ON video.id = hand.video_id
+                    INNER JOIN pose ON pose.video_id = hand.video_id
+                        AND pose.pose_idx = hand.pose_idx
+                    INNER JOIN frame ON frame.video_id = hand.video_id
+                        AND pose.frame = hand.frame
+                        AND frame.frame = hand.frame
+                    LEFT JOIN face ON face.video_id = hand.video_id
+                        AND face.frame = hand.frame
+                        AND face.pose_idx = hand.pose_idx
+                WHERE {hand_subquery}
+                    AND NOT ((hand.frame = $1 AND hand.pose_idx = $2) OR frame.shot = $3)
+                ORDER BY distance
+                LIMIT $4
+            )
+            SELECT * FROM search_results WHERE search_results.distance < {max_distance} AND
+                NOT EXISTS (
+                    SELECT 1
+                    FROM search_results sr2
+                    WHERE sr2.rank < search_results.rank
+                    AND sr2.video_id = search_results.video_id
+                    and ABS(sr2.frame - search_results.frame) < $5
+                )
         )
-        SELECT * FROM search_results WHERE search_results.distance < {max_distance}
+        SELECT * FROM hand_results WHERE hand_results.distance < {max_distance}
         """,
         frame,
         pose_idx,
         avoid_shot,
         limit,
+        frames_between_matches,
     )
 
 
@@ -399,8 +448,24 @@ async def get_nearest_actions(
         f"""
         WITH action_results AS(
             WITH search_results AS(
-                SELECT pose.video_id, video.video_name, pose.frame, pose.pose_idx, pose.track_id, pose.norm, pose.keypoints, {distance_subquery} AS distance, pose.ava_action AS ava_action, pose.action_labels AS action_labels, frame.shot AS shot, RANK() OVER (ORDER BY {distance_subquery}) AS rank FROM pose, frame, video
-                WHERE {pose_subquery} AND video.id=pose.video_id AND frame.video_id = pose.video_id AND pose.frame = frame.frame AND NOT (frame.shot = $3 OR (pose.frame = $1 AND pose.track_id = $2))
+                SELECT pose.video_id,
+                    video.video_name,
+                    pose.frame,
+                    pose.pose_idx,
+                    pose.track_id,
+                    pose.norm,
+                    pose.keypoints,
+                    {distance_subquery} AS distance,
+                    pose.ava_action AS ava_action,
+                    pose.action_labels AS action_labels,
+                    frame.shot AS shot,
+                    RANK() OVER (ORDER BY {distance_subquery}) AS rank
+                    FROM pose, frame, video
+                WHERE {pose_subquery}
+                    AND video.id=pose.video_id
+                    AND frame.video_id = pose.video_id
+                    AND pose.frame = frame.frame
+                    AND NOT (frame.shot = $3 OR (pose.frame = $1 AND pose.track_id = $2))
                 ORDER BY distance
                 LIMIT $4
             )

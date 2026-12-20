@@ -30,6 +30,9 @@
   let poses: Array<PoseRecord>;
   let displayOption = "show_both";
 
+  let framesBetweenMatches = 30;
+  let skipFramesBetweenMatches = false;
+
   const simStep = 4;
   let simPager = {
     page: 0,
@@ -71,6 +74,7 @@
     searchAllVideos: boolean,
     searchThresholds: { [id: string]: number },
     avoidShot: boolean,
+    framesBetweenMatches: number,
   ) {
     if (thisPose === null) return [];
 
@@ -82,9 +86,9 @@
     }
 
     if (thisPose.from_webcam) {
-      query = `${API_BASE}/poses/similar/${searchThresholds["total_results"]}/${similarityMetric}|${searchThresholds[similarityMetric]}/${videoParam}/${similarityMetric === "global" ? thisPose.global3d_coco13 : thisPose.norm}/`;
+      query = `${API_BASE}/poses/similar/${searchThresholds["total_results"]}/${similarityMetric}|${searchThresholds[similarityMetric]}/${videoParam}/${similarityMetric === "global" ? thisPose.global3d_coco13 : thisPose.norm}/${skipFramesBetweenMatches ? framesBetweenMatches : 0}/`;
     } else {
-      query = `${API_BASE}/poses/similar/${searchThresholds["total_results"]}/${similarityMetric}|${searchThresholds[similarityMetric]}/${videoParam}/${thisPose.frame}/${thisPose.pose_idx}/${avoidShot ? thisPose.shot : -1}/`;
+      query = `${API_BASE}/poses/similar/${searchThresholds["total_results"]}/${similarityMetric}|${searchThresholds[similarityMetric]}/${videoParam}/${thisPose.frame}/${thisPose.pose_idx}/${avoidShot ? thisPose.shot : -1}/${skipFramesBetweenMatches ? framesBetweenMatches : 0}/`;
     }
 
     const response = await fetch(query);
@@ -97,6 +101,7 @@
     $searchAllVideos,
     $searchThresholds,
     avoidShotInResults,
+    skipFramesBetweenMatches ? framesBetweenMatches : 0,
   ).then((data) => updatePoseData(data));
 </script>
 
@@ -329,26 +334,50 @@
           {/if}
         {/each}
       </div>
-      <div class="flex items-center space-x-5">
+    {/if}
+    <div class="flex items-center space-x-10">
+      <SlideToggle
+        name="avoid-shot-toggle"
+        bind:checked={avoidShotInResults}
+        bind:disabled={$currentPose.from_webcam}
+        size="sm"
+      >
+        Exclude current shot
+      </SlideToggle>
+      <div class="hide-paginator-label flex items-center">
+        <span>Similar poses:</span>
+        <Paginator
+          bind:settings={simPager}
+          showFirstLastButtons={false}
+          showPreviousNextButtons={true}
+          amountText="Poses"
+        />
+      </div>
+      <div class="flex items-center space-x-2">
         <SlideToggle
-          name="avoid-shot-toggle"
-          bind:checked={avoidShotInResults}
-          bind:disabled={$currentPose.from_webcam}
+          name="skip-frames-toggle"
+          bind:checked={skipFramesBetweenMatches}
           size="sm"
         >
-          Exclude current shot
+          Skip frames between matches{#if skipFramesBetweenMatches}:{/if}
         </SlideToggle>
-        <div class="hide-paginator-label flex items-center">
-          <span>Similar poses:</span>
-          <Paginator
-            bind:settings={simPager}
-            showFirstLastButtons={false}
-            showPreviousNextButtons={true}
-            amountText="Poses"
-          />
+        <div class="flex">
+          <label hidden={!skipFramesBetweenMatches}>
+            <input
+              type="number"
+              name="skip-frames-window"
+              value={framesBetweenMatches}
+              on:change={(e) =>
+                (framesBetweenMatches = parseInt(e.currentTarget.value))}
+              size="3"
+              min="0"
+              max="999"
+              step="10"
+            />
+          </label>
         </div>
       </div>
-    {/if}
+    </div>
   </section>
 {/if}
 

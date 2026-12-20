@@ -30,6 +30,9 @@
   let poses: Array<PoseRecord> = [];
   let displayOption = "show_both";
 
+  let framesBetweenMatches = 30;
+  let skipFramesBetweenMatches = false;
+
   const simStep = 4;
   let simPager = {
     page: 0,
@@ -126,6 +129,7 @@
     searchAllVideos: boolean,
     searchThresholds: { [id: string]: number },
     avoidShot: boolean,
+    framesBetweenMatches: number,
   ) {
     if (thisHandPose === null) return [];
 
@@ -141,7 +145,7 @@
     // the API and "Search Settings" widget/stores as new search modalities are
     // added, and arguably it all should be refactored, or just dropped entirely
     // in favor of the mk2 API.
-    query = `${API_BASE}/hands/similar/${searchThresholds.total_results}/${similarityMetric}|${searchThresholds["cosine"]}/${videoParam}/${thisHandPose.frame}/${thisHandPose.pose_idx}/${thisHandPose.search_is_right}/${avoidShot ? thisHandPose.shot : -1}/`;
+    query = `${API_BASE}/hands/similar/${searchThresholds.total_results}/${similarityMetric}|${searchThresholds["cosine"]}/${videoParam}/${thisHandPose.frame}/${thisHandPose.pose_idx}/${thisHandPose.search_is_right}/${avoidShot ? thisHandPose.shot : -1}/${skipFramesBetweenMatches ? framesBetweenMatches : 0}/`;
 
     const response = await fetch(query);
     return await response.json();
@@ -153,6 +157,7 @@
     $searchAllVideos,
     $searchThresholds,
     avoidShotInResults,
+    skipFramesBetweenMatches ? framesBetweenMatches : 0,
   ).then((data) => updateHandData(data));
 </script>
 
@@ -419,6 +424,30 @@
           showPreviousNextButtons={true}
           amountText="Hands"
         />
+      </div>
+      <div class="flex items-center space-x-2">
+        <SlideToggle
+          name="skip-frames-toggle"
+          bind:checked={skipFramesBetweenMatches}
+          size="sm"
+        >
+          Skip frames between matches{#if skipFramesBetweenMatches}:{/if}
+        </SlideToggle>
+        <div class="flex">
+          <label hidden={!skipFramesBetweenMatches}>
+            <input
+              type="number"
+              name="skip-frames-window"
+              value={framesBetweenMatches}
+              on:change={(e) =>
+                (framesBetweenMatches = parseInt(e.currentTarget.value))}
+              size="3"
+              min="0"
+              max="999"
+              step="10"
+            />
+          </label>
+        </div>
       </div>
     </div>
   </section>
