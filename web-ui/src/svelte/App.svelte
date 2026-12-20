@@ -164,38 +164,51 @@
       search.
     </p>
     <TabGroup
+      regionList="sticky top-0 z-10 bg-surface-100-800-token"
       justify="justify-left"
       active="variant-filled-primary"
       hover="hover:variant-soft-primary"
       flex="flex-1 lg:flex-none"
       rounded=""
       border=""
-      class="bg-surface-100-800-token w-full"
+      class="w-full"
     >
       <Tab bind:group={tabSet} name="tab1" value={0}>Performances</Tab>
       <Tab
+        class={$currentVideo
+          ? ""
+          : "pointer-events-none opacity-50 cursor-not-allowed"}
+        disabled={!$currentVideo}
         bind:group={tabSet}
         name="tab2"
-        value={1}
-        class={$currentVideo ? "opacity-100" : "opacity-50"}>Timeline</Tab
+        value={1}>Timeline</Tab
       >
       <Tab
+        class={$currentVideo
+          ? ""
+          : "pointer-events-none opacity-50 cursor-not-allowed"}
+        disabled={!$currentVideo}
         bind:group={tabSet}
         name="tab3"
-        value={2}
-        class={$currentVideo ? "opacity-100" : "opacity-50"}>Poses</Tab
+        value={2}>Poses</Tab
       >
       <Tab
+        class={$currentVideo
+          ? ""
+          : "pointer-events-none opacity-50 cursor-not-allowed"}
+        disabled={!$currentVideo}
         bind:group={tabSet}
         name="tab4"
-        value={3}
-        class={$currentVideo ? "opacity-100" : "opacity-50"}>Faces</Tab
+        value={3}>Faces</Tab
       >
       <Tab
+        class={$currentVideo
+          ? ""
+          : "pointer-events-none opacity-50 cursor-not-allowed"}
+        disabled={!$currentVideo}
         bind:group={tabSet}
         name="tab5"
-        value={4}
-        class={$currentVideo ? "opacity-100" : "opacity-50"}>Explorer</Tab
+        value={4}>Explorer</Tab
       >
 
       <svelte:fragment slot="panel">
