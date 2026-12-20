@@ -356,17 +356,6 @@ async def search_nearest_poses(
     else:
         pose_coords = list(map(int, coords.split(",")))
 
-    print(
-        "Routed to search_nearest_poses, coords are",
-        coords,
-        "frames_between_matches are",
-        frames_between_matches,
-        "metric is",
-        metric,
-        "max is",
-        max_distance,
-    )
-
     query_pose = pose_coords
 
     embedding = "norm"
