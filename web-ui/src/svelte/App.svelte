@@ -229,7 +229,14 @@
               <SimilarActions />
             {/if}
             {#if $similarPoseFrames && $currentPose}
-              <SimilarPoses {toggle3DPoseModal} />
+              {#if $currentPose.from_webcam}
+                <SimilarPoses
+                  similarityMetric="view_invariant"
+                  {toggle3DPoseModal}
+                />
+              {:else}
+                <SimilarPoses similarityMetric="global" {toggle3DPoseModal} />
+              {/if}
             {/if}
             {#if $similarHandFrames && $currentHandPose}
               <SimilarHands />

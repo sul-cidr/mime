@@ -211,7 +211,7 @@ async def search_by_pose(
     pose_coords: list,
     metric="cosine",
     embedding="norm",
-    max_distance="Infinity",
+    max_distance="'Infinity'",
     frames_between_matches=0,
     limit=500,
 ) -> list:
@@ -240,8 +240,14 @@ async def search_by_pose(
                 frame.shot AS shot,
                 face.cluster_id AS face_cluster_id,
                 RANK() OVER (ORDER BY {distance}) AS rank
-            FROM pose, frame, face, video
-            WHERE {pose_subquery} AND video.id = pose.video_id AND frame.video_id = pose.video_id AND face.video_id = pose.video_id AND face.frame = pose.frame AND face.pose_idx = pose.pose_idx AND pose.frame = frame.frame
+            FROM pose
+                INNER JOIN video ON video.id = pose.video_id
+                INNER JOIN frame ON frame.video_id = pose.video_id
+                AND frame.frame = pose.frame
+                LEFT JOIN face ON face.video_id = pose.video_id
+                            AND face.frame = pose.frame
+                            AND face.pose_idx = pose.pose_idx
+            WHERE {pose_subquery}
             ORDER BY distance
             LIMIT $1
         )
@@ -268,7 +274,7 @@ async def get_nearest_poses(
     pose_idx: int,
     metric="cosine",
     embedding="norm",
-    max_distance="Infinity",
+    max_distance="'Infinity'",
     avoid_shot=-1,
     frames_between_matches=0,
     limit=500,
@@ -348,7 +354,7 @@ async def get_nearest_hands(
     is_right: bool,
     metric="cosine",
     embedding="joint_angles3d",
-    max_distance="Infinity",
+    max_distance="'Infinity'",
     avoid_shot=-1,
     frames_between_matches=0,
     limit=500,
@@ -432,7 +438,7 @@ async def get_nearest_actions(
     video_param: UUID | str,
     frame: int,
     track_id: int,
-    max_distance="Infinity",
+    max_distance="'Infinity'",
     avoid_shot=-1,
     frames_between_matches=0,
     limit=500,

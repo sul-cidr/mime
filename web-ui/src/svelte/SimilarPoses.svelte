@@ -24,7 +24,7 @@
   } from "@svelte/stores";
 
   export let similarityMetric = "global";
-  export let toggle3DPoseModal;
+  export let toggle3DPoseModal = () => {};
 
   let avoidShotInResults: boolean = false;
   let poses: Array<PoseRecord>;
@@ -133,11 +133,13 @@
             name="similarity-metric"
             value="view_invariant">2D+ Cosine</RadioItem
           >
-          <RadioItem
-            bind:group={similarityMetric}
-            name="similarity-metric"
-            value="global">3D Cosine</RadioItem
-          >
+          {#if !$currentPose.from_webcam}
+            <RadioItem
+              bind:group={similarityMetric}
+              name="similarity-metric"
+              value="global">3D Cosine</RadioItem
+            >
+          {/if}
         </RadioGroup>
       </div>
       <div class="flex items-center space-x-1">
